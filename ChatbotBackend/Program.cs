@@ -29,16 +29,7 @@ builder.Services.AddSignalR(options =>
     options.EnableDetailedErrors = builder.Environment.IsDevelopment();
 });
 
-//builder.Services.AddDbContext<LandlordModelDbContext>(options => options.UseSqlServer(connectionString));
-
 builder.Services.AddSingleton<IChatClient>(chatClient);
-//builder.Services.AddScoped<Cleaning>(serviceProvider =>
-//    new Cleaning(
-//        serviceProvider.GetRequiredService<LandlordModelDbContext>(),
-//        serviceProvider.GetRequiredService<IChatClient>(),
-//        serviceProvider.GetRequiredService<IChatRecieveService>().Recieve,
-//        serviceProvider.GetRequiredService<IChatSignalService>().Signal,
-//        serviceProvider.GetRequiredService<IChatSendService>().GetInput));
 builder.Services.AddSingleton<ChatSessionStateStore>();
 builder.Services.AddScoped<IChatSendService, ChatSendService>();
 builder.Services.AddScoped<IChatRecieveService, ChatRecieveService>();
