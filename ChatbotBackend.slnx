@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AppDataEditor/AppDataEditor.csproj" />
+  <Project Path="ChatbotBackend/ChatbotBackend.csproj" />
+</Solution>

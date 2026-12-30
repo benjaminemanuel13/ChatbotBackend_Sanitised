@@ -1,0 +1,4 @@
+
+_output("""
+    Prices are guide only until we’ve reviewed your photos. A walkthrough may be required in some cases before the final price is confirmed.
+    """);

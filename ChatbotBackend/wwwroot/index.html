@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-1: #050a16;
+      --bg-2: #0a1733;
+      --panel: rgba(15, 31, 64, 0.82);
+      --panel-border: rgba(136, 181, 255, 0.22);
+      --text-main: #f5f8ff;
+      --text-soft: #c0d0f2;
+      --text-muted: #8ca0cc;
+      --accent: #4fa1ff;
+      --accent-strong: #2f7ff1;
+      --danger: #ff7b91;
+      --warning: #ffcc73;
+    }
+
+    body {
+      font-family: 'Space Grotesk', 'Trebuchet MS', sans-serif;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(71, 130, 255, 0.2), transparent 45%),
+        radial-gradient(circle at 90% 85%, rgba(43, 104, 232, 0.26), transparent 40%),
+        linear-gradient(145deg, var(--bg-1), var(--bg-2));
+      color: var(--text-main);
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: 2fr 3fr;
+      grid-template-rows: auto 1fr;
+      row-gap: 1.25rem;
+      column-gap: 1.25rem;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(to right, rgba(134, 176, 255, 0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(134, 176, 255, 0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .top-bar {
+      grid-column: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    h1 {
+      font-size: clamp(1.7rem, 2.2vw, 2.3rem);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      margin-bottom: 0;
+      flex-shrink: 0;
+      color: var(--text-main);
+      text-shadow: 0 8px 24px rgba(22, 43, 95, 0.55);
+    }
+
+    .panels {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      flex: 1;
+      min-height: 0;
+      grid-column: 1;
+    }
+
+    .title-image-wrap {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .title-image-wrap img {
+      width: min(92%, 720px);
+      max-height: 78vh;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 36px rgba(6, 12, 28, 0.55));
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .panel {
+      flex: 1;
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 36px rgba(3, 7, 18, 0.45);
+    }
+
+    .panel-title {
+      font-size: 1.02rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      color: var(--text-main);
+      letter-spacing: 0.01em;
+    }
+
+    /* Feedback panel */
+    #feedback-panel {
+      flex: 1.5;
+      min-height: 200px;
+    }
+
+    #feedback-content {
+      flex: 1;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding-right: 0.25rem;
+      line-height: 1.45;
+    }
+
+    /* Ask a question panel */
+    #query-panel {
+      flex: 1;
+      gap: 0.5rem;
+      min-height: 200px;
+    }
+
+    #query-panel label {
+      font-size: 0.95rem;
+      color: var(--text-soft);
+      flex-shrink: 0;
+    }
+
+    #query-input {
+      flex: 1;
+      resize: none;
+      border: 1px solid rgba(128, 171, 247, 0.35);
+      border-radius: 10px;
+      padding: 0.68rem 0.75rem;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      min-height: 56px;
+      background: rgba(9, 20, 43, 0.85);
+      color: var(--text-main);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #query-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    #query-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(79, 161, 255, 0.28);
+    }
+
+    .query-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    #connection-status {
+      font-size: 0.9rem;
+      color: var(--text-soft);
+    }
+
+    #speak-button,
+    #submit-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: var(--text-main);
+      border: none;
+      border-radius: 9px;
+      padding: 0.5rem 1.25rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    #speak-button:hover,
+    #submit-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    #speak-button:disabled,
+    #submit-btn:disabled {
+      background: linear-gradient(135deg, #3c547f, #2b3f65);
+      color: rgba(245, 248, 255, 0.7);
+      cursor: not-allowed;
+      transform: none;
+      filter: none;
+    }
+
+    #feedback-content::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #feedback-content::-webkit-scrollbar-track {
+      background: rgba(11, 25, 53, 0.7);
+      border-radius: 12px;
+    }
+
+    #feedback-content::-webkit-scrollbar-thumb {
+      background: rgba(110, 152, 230, 0.5);
+      border-radius: 12px;
+    }
+
+    #fileList {
+      margin-top: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      color: var(--text-soft);
+    }
+
+    .file-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.4rem 0.5rem;
+      border: 1px solid rgba(128, 171, 247, 0.25);
+      border-radius: 8px;
+      background: rgba(9, 20, 43, 0.55);
+    }
+
+    .file-remove-btn {
+      border: 1px solid rgba(255, 123, 145, 0.5);
+      background: rgba(255, 123, 145, 0.14);
+      color: #ffd9df;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+      line-height: 1.1;
+    }
+
+    .file-remove-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    @media (max-width: 900px) {
+      body {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        padding: 1rem;
+        row-gap: 0.95rem;
+        height: 100dvh;
+      }
+
+      .top-bar,
+      .panels,
+      .title-image-wrap {
+        grid-column: 1;
+      }
+
+      .title-image-wrap {
+        grid-row: auto;
+        min-height: 180px;
+      }
+
+      .title-image-wrap img {
+        max-height: 28vh;
+      }
+
+      #feedback-panel,
+      #query-panel {
+        min-height: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .panel {
+        animation: rise-in 460ms ease-out both;
+      }
+
+      .panel:nth-of-type(2) {
+        animation-delay: 90ms;
+      }
+
+      @keyframes rise-in {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+</head>
+<body>
+  <div class="top-bar">
+    <h1>Chat</h1>
+    <button id="speak-button">Let Bot Speak</button>
+  </div>
+
+  <div class="panels">
+    <!-- Feedback panel -->
+    <div class="panel" id="feedback-panel">
+      <div class="panel-title">Feedback</div>
+      <div id="feedback-content">No feedback yet.</div>
+    </div>
+
+    <!-- Ask a question panel -->
+    <div class="panel" id="query-panel">
+      <div class="panel-title">Please Type Here</div>
+      <label for="query-input">Query</label>
+      <textarea id="query-input" placeholder="Please type here…"></textarea>
+      <div class="query-footer">
+        <span id="connection-status">Connected</span>
+        <button id="submit-btn">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="title-image-wrap" aria-label="Title image">
+	<div id="imageWrapper">
+		<img id="image" src="/title.png" alt="Title image" />
+	</div>
+	<div id="uploadWrapper" style="display: none">
+		<input type="file" id="fileUpload" multiple accept=".jpeg,.jpg,.png">
+		<button onclick="uploadFiles()">Upload Files</button><br/><Br/>
+		<div id="fileList"></div>
+	</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://aka.ms/csspeech/jsbrowserpackageraw"></script>
+  <script src="/speech.js"></script>
+  <script>
+      const submitBtn = document.getElementById('submit-btn');
+      const queryInput = document.getElementById('query-input');
+      const feedbackContent = document.getElementById('feedback-content');
+      const connectionStatus = document.getElementById('connection-status');
+
+      const baseUrl = "https://localhost:7113"; // Change this to your actual backend URL if different
+
+      // Use explicit API hub URLs only. Do not fall back to a relative path,
+      // because when hosted at localhost:80 that resolves to IIS static site.
+      const configuredHubUrl = new URLSearchParams(window.location.search).get('hubUrl');
+      const hubUrlCandidates = configuredHubUrl
+          ? [configuredHubUrl]
+          : [`${baseUrl}/chatHub`];
+
+      let connection;
+      let waitingLine = null;
+      let selectedFiles = [];
+
+      function getFileKey(file) {
+          return `${file.name}::${file.size}::${file.lastModified}`;
+      }
+
+      function renderSelectedFiles() {
+          const listElement = document.getElementById('fileList');
+          if (!listElement) {
+              return;
+          }
+
+          if (selectedFiles.length === 0) {
+              listElement.innerHTML = '';
+              listElement.textContent = 'No files selected.';
+              return;
+          }
+
+          listElement.innerHTML = '';
+
+          selectedFiles.forEach((file, index) => {
+              const sizeKb = Math.max(1, Math.round(file.size / 1024));
+
+              const item = document.createElement('div');
+              item.className = 'file-list-item';
+
+              const label = document.createElement('span');
+              label.textContent = `${index + 1}. ${file.name} (${sizeKb} KB)`;
+
+              const removeButton = document.createElement('button');
+              removeButton.type = 'button';
+              removeButton.className = 'file-remove-btn';
+              removeButton.textContent = 'Remove';
+              removeButton.addEventListener('click', () => {
+                  removeSelectedFile(index);
+              });
+
+              item.appendChild(label);
+              item.appendChild(removeButton);
+              listElement.appendChild(item);
+          });
+      }
+
+      function removeSelectedFile(index) {
+          selectedFiles.splice(index, 1);
+          renderSelectedFiles();
+      }
+
+      function addFilesToSelection(files) {
+          const existingKeys = new Set(selectedFiles.map(getFileKey));
+
+          for (const file of files) {
+              const key = getFileKey(file);
+              if (!existingKeys.has(key)) {
+                  selectedFiles.push(file);
+                  existingKeys.add(key);
+              }
+          }
+
+          renderSelectedFiles();
+      }
+
+      function appendFeedbackLine(text, color = '#c0d0f2') {
+          if (feedbackContent.textContent === 'No feedback yet.' || feedbackContent.textContent === 'Waiting for response…') {
+              feedbackContent.textContent = '';
+          }
+
+          const line = document.createElement('div');
+          //line.textContent = text;
+
+          if (text[0] === "|") {
+              text = marked.parse(text);
+          }
+
+          line.innerHTML = text;
+          line.style.marginBottom = '0.5rem';
+
+          feedbackContent.appendChild(line);
+          feedbackContent.style.color = color;
+
+          // Keep newest message visible when panel content overflows.
+          line.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+          return line;
+      }
+
+      function appendChatLine(sender, message) {
+          if (sender === 'User') {
+              if (feedbackContent.textContent === 'No feedback yet.' || feedbackContent.textContent === 'Waiting for response…') {
+                  feedbackContent.textContent = '';
+              }
+
+              const line = document.createElement('div');
+              const strong = document.createElement('strong');
+              strong.textContent = `${sender}: ${message}`;
+              line.style.marginBottom = '0.5rem';
+              line.appendChild(strong);
+              feedbackContent.appendChild(line);
+              feedbackContent.style.color = '#e4ecff';
+              line.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              return;
+          }
+
+          appendFeedbackLine(`${sender}: ${message}`, '#e4ecff');
+      }
+
+      function showWaitingLine() {
+          clearWaitingLine();
+          waitingLine = appendFeedbackLine('Waiting for response…', '#8ca0cc');
+      }
+
+      function clearWaitingLine() {
+          if (waitingLine && waitingLine.parentNode) {
+              waitingLine.parentNode.removeChild(waitingLine);
+          }
+          waitingLine = null;
+      }
+
+      function handleBotMessage(message) {
+          clearWaitingLine();
+          appendFeedbackLine(message, '#e4ecff');
+          queryInput.value = '';
+          submitBtn.disabled = false;
+
+          if (initDone) {
+              speakWords(message);
+          }
+      }
+
+      function handleBotSignal(message) {
+          var signal = JSON.parse(message);
+
+          if (signal.SignalType == 'Image') {
+              console.log(signal.Value);
+
+              document.getElementById("imageWrapper").style.display = "block";
+              document.getElementById("uploadWrapper").style.display = "none";
+
+              document.getElementById("image").src = "/" + signal.Value;
+          }
+          else if (signal.SignalType == 'File Upload') {
+              console.log(signal.Value);
+
+              document.getElementById("imageWrapper").style.display = "none";
+              document.getElementById("uploadWrapper").style.display = "block";
+          }
+      }
+
+      function createConnection(url) {
+          return new signalR.HubConnectionBuilder()
+              .withUrl(url)
+              .withAutomaticReconnect()
+              .build();
+      }
+
+      function wireConnectionEvents(activeConnection) {
+          // Receive streamed / pushed responses from the server.
+          activeConnection.on('Receive', handleBotMessage);
+
+          // Backward-compatible for server typo, if present.
+          activeConnection.on('Recieve', handleBotMessage);
+
+          // Receive streamed / pushed responses from the server.
+          activeConnection.on('Signal', handleBotSignal);
+
+          // Additional common hub callback naming.
+          activeConnection.on('ReceiveResponse', handleBotMessage);
+
+          activeConnection.onreconnecting(() => {
+              connectionStatus.textContent = 'Reconnecting…';
+              connectionStatus.style.color = '#ffcc73';
+              submitBtn.disabled = true;
+          });
+
+          activeConnection.onreconnected(() => {
+              connectionStatus.textContent = 'Connected';
+              connectionStatus.style.color = '#c0d0f2';
+              submitBtn.disabled = false;
+          });
+
+          activeConnection.onclose(() => {
+              clearWaitingLine();
+              connectionStatus.textContent = 'Disconnected';
+              connectionStatus.style.color = '#ff7b91';
+              submitBtn.disabled = true;
+          });
+      }
+
+      async function invokeSend(query) {
+          const methodCandidates = ['Send', 'SendQuery'];
+          let lastError = null;
+
+          for (const methodName of methodCandidates) {
+              try {
+                  await connection.invoke(methodName, query);
+                  return;
+              } catch (err) {
+                  lastError = err;
+                  if (!String(err && err.message ? err.message : err).includes('does not exist')) {
+                      throw err;
+                  }
+              }
+          }
+
+          throw lastError;
+      }
+
+      // Start the connection
+      (async () => {
+          connectionStatus.textContent = 'Connecting…';
+          connectionStatus.style.color = '#ffcc73';
+          submitBtn.disabled = true;
+          let lastError = null;
+
+          for (const hubUrl of hubUrlCandidates) {
+              try {
+                  connection = createConnection(hubUrl);
+                  wireConnectionEvents(connection);
+                  await connection.start();
+                  connectionStatus.textContent = 'Connected';
+                  connectionStatus.style.color = '#c0d0f2';
+                  //appendFeedbackLine(`Connected to ${hubUrl}`);
+                  submitBtn.disabled = false;
+
+                  await connection.invoke("Setup", "3591B88A-B8E1-47BC-ACDD-6FF9DA35EFD3");
+
+                  return;
+              } catch (err) {
+                  lastError = err;
+              }
+          }
+
+          connectionStatus.textContent = 'Disconnected';
+          connectionStatus.style.color = '#ff7b91';
+          appendFeedbackLine(`Connection error: ${lastError ? lastError.message : 'Unknown error'}`, '#ff7b91');
+      })();
+
+      submitBtn.addEventListener('click', async () => {
+          const query = queryInput.value.trim();
+          if (!query) return;
+
+          submitBtn.disabled = true;
+          appendChatLine('User', query);
+          showWaitingLine();
+
+          if (!connection || connection.state !== signalR.HubConnectionState.Connected) {
+              clearWaitingLine();
+              appendFeedbackLine('Not connected to the hub.', '#ff7b91');
+              submitBtn.disabled = false;
+              return;
+          }
+
+          try {
+              await invokeSend(query);
+          } catch (err) {
+              clearWaitingLine();
+              appendFeedbackLine(`Error: ${err.message}`, '#ff7b91');
+              submitBtn.disabled = false;
+          }
+      });
+
+      queryInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              submitBtn.click();
+          }
+      });
+
+      window.addEventListener('load', function () {
+          startSpeechGo();
+
+          document.getElementById('speak-button').addEventListener('click', function () {
+              speakWords("Welcome To Alpha Cleaning and Support Services!");
+              initDone = true;
+              console.log("Speak button clicked, invoking speakWords.");
+          });
+
+          const input = document.getElementById("fileUpload");
+
+          input.addEventListener("change", () => {
+              addFilesToSelection(input.files);
+              input.value = "";
+          });
+
+          renderSelectedFiles();
+
+      });
+
+      async function uploadFiles() {
+          if (selectedFiles.length === 0) {
+              appendFeedbackLine('No files selected to upload.', '#ffcc73');
+              return;
+          }
+
+          const formData = new FormData();
+
+          for (const file of selectedFiles) {
+              formData.append("files", file);
+          }
+
+          try {
+              const response = await fetch(`${baseUrl}/upload`, {
+                  method: "POST",
+                  body: formData
+              });
+
+              if (!response.ok) {
+                  throw new Error(`Upload failed with status ${response.status}`);
+              }
+
+              const result = await response.json();
+              const send = JSON.stringify(result);
+
+              await invokeDataSend(send);
+              appendFeedbackLine(`Uploaded ${selectedFiles.length} file(s).`, '#c0d0f2');
+
+              selectedFiles = [];
+              renderSelectedFiles();
+          } catch (err) {
+              appendFeedbackLine(`Upload error: ${err.message}`, '#ff7b91');
+          }
+      }
+
+      async function invokeDataSend(query) {
+          const methodCandidates = ['ReceiveData'];
+          let lastError = null;
+
+          for (const methodName of methodCandidates) {
+              try {
+                  await connection.invoke(methodName, "attachments", query);
+                  return;
+              } catch (err) {
+                  lastError = err;
+                  if (!String(err && err.message ? err.message : err).includes('does not exist')) {
+                      throw err;
+                  }
+              }
+          }
+
+          throw lastError;
+      }
+  </script>
+  <script src="/speech.js"></script>
+</body>
+</html>
